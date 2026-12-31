@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>팜유 스캐너 (상세보기 & 공식사진 버전)</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+  <style>
+    :root {
+      --bg-color: #f8fafc; --surface-color: #ffffff; --text-main: #0f172a; --text-muted: #64748b;
+      --primary: #4f46e5; --primary-hover: #4338ca; --border-color: #e2e8f0;
+      --danger-bg: #fef2f2; --danger-text: #dc2626; --danger-border: #fca5a5;
+      --warning-bg: #fffbeb; --warning-text: #d97706; --warning-border: #fcd34d;
+      --safe-bg: #f0fdf4; --safe-text: #16a34a; --safe-border: #86efac;
+      --radius-lg: 16px; --radius-md: 12px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Pretendard', -apple-system, sans-serif; background-color: var(--bg-color); color: var(--text-main); line-height: 1.5; }
+    
+    .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; padding: 20px 16px; gap: 24px; } }
+
+    header { margin-bottom: 24px; }
+    h1 { font-size: 1.75rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    h1::before { content: '🌿'; font-size: 1.5rem; }
+    .subtitle { color: var(--text-muted); font-size: 0.95rem; margin-top: 6px; }
+
+    .panel { background: var(--surface-color); border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-md); border: 1px solid var(--border-color); }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .panel-title { font-size: 1.15rem; font-weight: 700; }
+
+    .segmented-control { display: flex; background: var(--bg-color); padding: 6px; border-radius: var(--radius-md); margin-bottom: 24px; border: 1px solid var(--border-color); }
+    .segment-btn { flex: 1; padding: 12px 0; border: none; background: transparent; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .segment-btn.active { background: var(--surface-color); color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    .input-group { display: flex; flex-direction: column; gap: 12px; }
+    .search-bar { display: flex; gap: 8px; }
+    input[type="text"], textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 1rem; background: var(--bg-color); outline: none; font-family: inherit; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--primary); background: var(--surface-color); }
+    textarea { height: 120px; resize: vertical; }
+    
+    button.btn-primary { background: var(--primary); color: white; border: none; border-radius: var(--radius-md); padding: 0 24px; font-weight: 600; font-size: 1rem; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+    button.btn-primary:hover { background: var(--primary-hover); }
+    button.btn-secondary { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    button.btn-secondary:hover { background: #e2e8f0; }
+
+    .external-links { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .link-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border-color); background: var(--surface-color); color: var(--text-main); transition: all 0.2s; }
+    .link-btn:hover { background: var(--bg-color); }
+
+    .status-text { font-size: 0.9rem; color: var(--text-muted); margin-top: 16px; text-align: center; }
+    .result-list { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* 상품 카드 디자인 (클릭 가능하게 변경) */
+    .item-card { display: flex; gap: 16px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--surface-color); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; cursor: pointer; }
+    .item-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--primary); }
+    
+    .item-icon { width: 72px; height: 72px; border-radius: 10px; background: #fff; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .item-icon img { width: 100%; height: 100%; object-fit: contain; }
+    
+    .item-content { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .item-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .item-title { font-weight: 700; font-size: 1.05rem; }
+    .item-brand { font-size: 0.85rem; color: var(--primary); font-weight: 600; margin-bottom: 6px; }
+    .item-ing { font-size: 0.8rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; border: 1px solid; white-space: nowrap; display: inline-block; }
+    .badge.danger { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+    .badge.warning { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-border); }
+    .badge.safe { background: var(--safe-bg); color: var(--safe-text); border-color: var(--safe-border); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+    .stat-box { padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: center; }
+    .stat-box .count { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .stat-box .label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+    .stat-box.danger .count { color: var(--danger-text); }
+    .stat-box.warning .count { color: var(--warning-text); }
+
+    /* 상세 정보 모달 (팝업) 스타일 */
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; display: flex; align-items: center; justify-content: center; }
+    .modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+    .modal-content { position: relative; background: var(--surface-color); width: 90%; max-width: 420px; border-radius: var(--radius-lg); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden; z-index: 1001; animation: modalPop 0.3s ease-out; }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-close { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.9); border: none; font-size: 1.2rem; cursor: pointer; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--text-main); z-index: 10; box-shadow: var(--shadow-sm); }
+    .modal-img-container { width: 100%; aspect-ratio: 1/1; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; border-bottom: 1px solid var(--border-color); padding: 20px; }
+    .modal-img-container img { width: 100%; height: 100%; object-fit: contain; }
+    .modal-info { padding: 24px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .modal-title { font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
+    .modal-brand { color: var(--primary); font-weight: 600; margin-bottom: 16px; display: block; }
+    .modal-ing-box { background: var(--bg-color); padding: 16px; border-radius: var(--radius-md); font-size: 0.9rem; color: var(--text-main); line-height: 1.6; margin-bottom: 24px; border: 1px solid var(--border-color); }
+    .modal-ing-title { font-weight: 700; color: var(--text-main); margin-bottom: 8px; display: block; }
+    .modal-action { display: flex; gap: 12px; }
+    .modal-action button { flex: 1; padding: 14px; font-size: 1.05rem; }
+
+    .hidden { display: none !important; }
+    
+    @media (max-width: 500px) {
+      .item-card { padding: 12px; gap: 12px; }
+      .search-bar { flex-direction: column; }
+      button.btn-primary { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <main>
+      <header>
+        <h1>한국 팜유 스캐너</h1>
+        <div class="subtitle">제품을 검색하고 카드를 눌러 상세 원재료와 큰 사진을 확인하세요.</div>
+      </header>
+
+      <div class="panel">
+        <div class="segmented-control">
+          <button class="segment-btn active" id="tabWebBtn" onclick="switchTab('web')">식품명 검색</button>
+          <button class="segment-btn" id="tabManualBtn" onclick="switchTab('manual')">원재료 직접 입력</button>
+        </div>
+
+        <div id="tabWeb">
+          <div class="input-group">
+            <div class="search-bar">
+              <input type="text" id="webQuery" placeholder="제품명 검색 (예: 신라면, 포카칩)" onkeydown="if(event.key==='Enter') searchLocalDB()">
+              <button class="btn-primary" onclick="searchLocalDB()">검색</button>
+            </div>
+            
+            <div id="externalLinks" class="external-links hidden">
+              <span style="font-size: 0.85rem; color: var(--text-muted); width: 100%;">DB에 없는 제품인가요? 아래 링크에서 원재료를 확인하세요.</span>
+              <a href="#" id="linkCoupang" target="_blank" class="link-btn">🛒 쿠팡 검색</a>
+              <a href="#" id="linkNaver" target="_blank" class="link-btn">🟢 네이버 쇼핑</a>
+            </div>
+          </div>
+          
+          <div id="webStatus" class="status-text">과자, 라면 등 한국 식품명을 입력하세요.</div>
+          <div id="webResults" class="result-list"></div>
+        </div>
+
+        <div id="tabManual" class="hidden">
+          <div class="input-group">
+            <input type="text" id="manualName" placeholder="식품 이름 (예: 새로 나온 과자)">
+            <textarea id="manualIng" placeholder="외부에서 복사한 원재료명을 이곳에 붙여넣기 하세요."></textarea>
+            <button class="btn-primary" style="padding: 14px;" onclick="checkManual()">분석 및 저장</button>
+          </div>
+          <div id="manualResult" class="status-text" style="margin-top:20px; font-weight: 600;"></div>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="panel" style="position: sticky; top: 24px;">
+        <div class="panel-header">
+          <div class="panel-title">스캔 기록</div>
+          <button class="btn-secondary" onclick="clearLogs()">전체 지우기</button>
+        </div>
+        <div class="stats-grid" id="statsBar"></div>
+        <div id="historyList" class="result-list" style="max-height: 600px; overflow-y: auto; padding-right: 4px;"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 제품 상세 모달 -->
+  <div id="productModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeModal()"></div>
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-img-container">
+        <img id="modalImg" src="" alt="제품 이미지">
+      </div>
+      <div class="modal-info">
+        <div class="modal-header">
+          <div class="modal-title" id="modalTitle">제품명</div>
+          <span class="badge" id="modalBadge">상태</span>
+        </div>
+        <span class="modal-brand" id="modalBrand">제조사</span>
+        
+        <div class="modal-ing-box">
+          <span class="modal-ing-title">원재료명</span>
+          <div id="modalIngText">원재료 정보가 표시됩니다.</div>
+          <div id="modalFoundText" style="margin-top: 12px; font-weight: 600; color: var(--primary);"></div>
+        </div>
+        
+        <div class="modal-action">
+          <button class="btn-primary" id="modalSaveBtn" onclick="saveFromModal()">내 기록에 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DIRECT_PALM = ["팜유", "팜핵유", "팜올레인유", "팜스테아린유", "경화팜유", "부분경화팜유", "팜유지"];
+    const POSSIBLE_PALM = ["식물성유지", "가공유지", "쇼트닝", "마가린", "경화유", "식물성크림"];
+    const STORAGE_KEY = "palm_oil_scanner_local_v3";
+
+    // 🇰🇷 쇼핑몰 썸네일용 고해상도 이미지 URL 적용
+    const LOCAL_DB = [
+      { name: "신라면", brand: "농심", img: "https://thumbnail10.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2021/11/04/17/2/6cfa87ff-c662-4303-b09e-3158c3db0ce4.jpg", ing: "소맥분, 팜유, 감자전분, 정제염, 면류첨가알칼리제, 소고기맛베이스, 표고버섯, 대파" },
+      { name: "진라면 (매운맛)", brand: "오뚜기", img: "https://thumbnail8.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2020/07/28/10/0/d2449080-60b7-4b71-bdfc-c5eeb24f2b5a.jpg", ing: "소맥분, 변성전분, 팜유, 감자전분, 글루텐, 정제소금, 마늘가루, 쇠고기육수분말" },
+      { name: "불닭볶음면", brand: "삼양", img: "https://thumbnail6.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2023/08/11/17/5/cde21034-7546-4c74-9dc3-e6be958e0a32.jpg", ing: "소맥분, 변성전분, 팜유, 활성글루텐, 정제염, 매운치즈소스, 닭고기액기스" },
+      { name: "짜파게티", brand: "농심", img: "https://thumbnail7.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2020/06/18/17/5/62b48950-5192-4f36-aab8-3eab20967a5b.jpg", ing: "소맥분, 팜유, 감자전분, 춘장, 양파, 캬라멜색소, 대두단백" },
+      
+      { name: "초코파이 정", brand: "오리온", img: "https://thumbnail7.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2023/08/17/18/7/7b2e6526-a0b8-4c91-a189-bc846067f96b.jpg", ing: "밀가루, 백설탕, 물엿, 쇼트닝, 팜유, 코코아분말, 식물성유지, 젤라틴" },
+      { name: "새우깡", brand: "농심", img: "https://thumbnail10.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2020/06/18/17/7/b320ce8c-2f3b-419b-ab2a-a92c019da56e.jpg", ing: "소맥분, 미강유, 새우, 팜유, 맛베이스조미분말, 정제염" },
+      { name: "포카칩 (오리지널)", brand: "오리온", img: "https://thumbnail9.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/3070446755490196-160bf039-4467-4ebc-9e20-72f3e827ccfc.jpg", ing: "생감자, 식물성유지(팜올레인유, 해바라기유), 정제소금" },
+      { name: "오레오", brand: "동서식품", img: "https://thumbnail8.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/7373972233959124-7e04b2b2-6029-45d2-a7f4-8a4bde4a4ff1.jpg", ing: "밀가루, 설탕, 식물성유지(팜유), 코코아분말, 물엿, 팽창제, 바닐린" },
+      { name: "빼빼로 (오리지널)", brand: "롯데", img: "https://thumbnail8.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2023/04/18/16/2/2fa107f9-250c-443b-85ff-bc5c4a7541f8.jpg", ing: "밀가루, 설탕, 코코아매스, 식물성유지, 유당, 코코아버터, 전지분유" },
+      { name: "마가렛트", brand: "롯데", img: "https://thumbnail7.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2023/10/24/15/4/6c855365-1d01-4be6-a192-d3b5b6cf711d.jpg", ing: "밀가루, 가공버터, 설탕, 쇼트닝, 계란, 아몬드분말, 물엿" },
+      
+      { name: "햇반", brand: "CJ제일제당", img: "https://thumbnail10.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2022/10/06/17/8/bc3e3ce7-5509-40e1-bbcb-a33719003a74.jpg", ing: "멥쌀 99.9%, 쌀미강추출물" },
+      { name: "스팸 (클래식)", brand: "CJ제일제당", img: "https://thumbnail6.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/3055938450091398-e4b77f37-124b-4b15-9c59-d89db7421946.jpg", ing: "돼지고기 92.44%, 정제수, 정제소금, 백설탕, 아스코르빈산나트륨, 아질산나트륨" }
+    ];
+
+    function switchTab(mode) {
+      document.getElementById("tabWebBtn").classList.toggle("active", mode === "web");
+      document.getElementById("tabManualBtn").classList.toggle("active", mode === "manual");
+      document.getElementById("tabWeb").classList.toggle("hidden", mode !== "web");
+      document.getElementById("tabManual").classList.toggle("hidden", mode !== "manual");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, match => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[match]);
+    }
+
+    function analyzeIngredients(text) {
+      const lower = (text || "").toLowerCase();
+      if (!text) return { status: "unknown", label: "정보 없음", found: [] };
+      const foundDirect = DIRECT_PALM.filter(k => lower.includes(k.toLowerCase()));
+      const foundPossible = POSSIBLE_PALM.filter(k => lower.includes(k.toLowerCase()));
+
+      if (foundDirect.length > 0) return { status: "danger", label: "팜유 포함", found: foundDirect };
+      if (foundPossible.length > 0) return { status: "warning", label: "주의 성분", found: foundPossible };
+      return { status: "safe", label: "안전(미감지)", found: [] };
+    }
+
+    function updateExternalLinks(query) {
+      const linkContainer = document.getElementById("externalLinks");
+      if (!query) { linkContainer.classList.add("hidden"); return; }
+      const q = encodeURIComponent(query + " 원재료");
+      document.getElementById("linkCoupang").href = `https://www.coupang.com/np/search?component=&q=${q}`;
+      document.getElementById("linkNaver").href = `https://search.shopping.naver.com/search/all?query=${q}`;
+      linkContainer.classList.remove("hidden");
+    }
+
+    let currentModalItem = null;
+
+    function searchLocalDB() {
+      const query = document.getElementById("webQuery").value.trim().toLowerCase();
+      const statusEl = document.getElementById("webStatus");
+      const resultsEl = document.getElementById("webResults");
+      if (!query) return;
+
+      updateExternalLinks(query);
+      const results = LOCAL_DB.filter(item => item.name.toLowerCase().includes(query) || item.brand.toLowerCase().includes(query));
+
+      if (results.length === 0) {
+        statusEl.innerHTML = `내장 DB에 <strong>'${query}'</strong> 데이터가 없습니다.<br>아래 링크를 눌러 외부에서 검색해보세요.`;
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      statusEl.textContent = `내장 DB에서 ${results.length}개의 식품을 찾았습니다. 카드를 눌러보세요.`;
+
+      resultsEl.innerHTML = results.map((item, idx) => {
+        const check = analyzeIngredients(item.ing);
+        window[`tempLocalItem${idx}`] = { 
+          name: item.name, brand: item.brand, status: check.status, 
+          label: check.label, found: check.found, img: item.img, ing: item.ing 
+        };
+
+        return `
+          <div class="item-card" onclick="openModal(${idx})">
+            <div class="item-icon">
+              <img src="${escapeHtml(item.img)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23f1f5f9%22/><text x=%2250%22 y=%2250%22 font-family=%22Arial%22 font-size=%2214%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22 fill=%22%2394a3b8%22>사진 없음</text></svg>'">
+            </div>
+            <div class="item-content">
+              <div class="item-header">
+                <div class="item-title">${item.name}</div>
+                <span class="badge ${check.status}">${check.label}</span>
+              </div>
+              <div class="item-brand">${item.brand}</div>
+              <div class="item-ing"><strong>감지:</strong> ${check.found.length ? check.found.join(", ") : "없음"}</div>
+            </div>
+            <div style="display:flex; flex-direction:column; justify-content:center;">
+              <button class="btn-secondary" onclick="event.stopPropagation(); addLogFromLocal(${idx})">저장</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 모달 (팝업) 제어 함수
+    function openModal(idx) {
+      const item = window[`tempLocalItem${idx}`];
+      if (!item) return;
+      currentModalItem = item;
+
+      document.getElementById("modalImg").src = item.img;
+      document.getElementById("modalImg").onerror = function() { this.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23f1f5f9"/><text x="50" y="50" font-family="Arial" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="%2394a3b8">이미지 준비중</text></svg>'; };
+      
+      document.getElementById("modalTitle").textContent = item.name;
+      document.getElementById("modalBrand").textContent = item.brand;
+      
+      const badge = document.getElementById("modalBadge");
+      badge.className = `badge ${item.status}`;
+      badge.textContent = item.label;
+
+      // 키워드 하이라이팅 처리
+      let highlightedIng = escapeHtml(item.ing);
+      [...DIRECT_PALM, ...POSSIBLE_PALM].forEach(kw => {
+        const regex = new RegExp(kw, "gi");
+        highlightedIng = highlightedIng.replace(regex, `<strong style="color:var(--danger-text); background:#fef2f2; padding:2px; border-radius:4px;">$&</strong>`);
+      });
+      document.getElementById("modalIngText").innerHTML = highlightedIng;
+      
+      document.getElementById("modalFoundText").textContent = item.found.length ? `[감지된 성분] ${item.found.join(", ")}` : "";
+
+      document.getElementById("productModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("productModal").classList.add("hidden");
+      currentModalItem = null;
+    }
+
+    function saveFromModal() {
+      if (currentModalItem) {
+        addLog(currentModalItem.name + " (" + currentModalItem.brand + ")", currentModalItem.status, currentModalItem.label, currentModalItem.found, currentModalItem.img);
+        closeModal();
+      }
+    }
+
+    function addLogFromLocal(idx) {
+      const item = window[`tempLocalItem${idx}`];
+      if (item) addLog(`${item.name} (${item.brand})`, item.status, item.label, item.found, item.img);
+    }
+
+    function checkManual() {
+      const name = document.getElementById("manualName").value.trim() || "직접 입력한 식품";
+      const ing = document.getElementById("manualIng").value.trim();
+      const resultEl = document.getElementById("manualResult");
+      
+      if (!ing) { alert("원재료를 입력해주세요."); return; }
+      
+      const check = analyzeIngredients(ing);
+      addLog(name, check.status, check.label, check.found, "");
+
+      resultEl.innerHTML = `<span style="color: var(--${check.status}-text)">[${check.label}]</span> 감지: ${check.found.length ? escapeHtml(check.found.join(", ")) : "없음"}`;
+      
+      document.getElementById("manualName").value = "";
+      document.getElementById("manualIng").value = "";
+    }
+
+    function addLog(name, status, label, found, img = "") {
+      const logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      logs.unshift({ name, status, label, found, img, date: new Date().toLocaleDateString("ko-KR") });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+      renderLogs();
+    }
+
+    function deleteLog(index) {
+      const logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      logs.splice(index, 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+      renderLogs();
+    }
+
+    function clearLogs() {
+      if (confirm("모든 스캔 기록을 삭제하시겠습니까?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderLogs();
+      }
+    }
+
+    function renderLogs() {
+      const logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      document.getElementById("statsBar").innerHTML = `
+        <div class="stat-box"><div class="count">${logs.length}</div><div class="label">전체 스캔</div></div>
+        <div class="stat-box danger"><div class="count">${logs.filter(x => x.status === 'danger').length}</div><div class="label">팜유 포함</div></div>
+        <div class="stat-box warning"><div class="count">${logs.filter(x => x.status === 'warning').length}</div><div class="label">주의 성분</div></div>
+        <div class="stat-box" style="color: var(--safe-text)"><div class="count">${logs.filter(x => x.status === 'safe').length}</div><div class="label">안전 확인</div></div>
+      `;
+      document.getElementById("historyList").innerHTML = logs.map((item, i) => `
+        <div class="item-card" style="padding: 12px; gap: 12px; border:none; border-bottom:1px solid var(--border-color); border-radius:0; box-shadow:none; cursor:default;">
+          <div class="item-icon" style="width: 50px; height: 50px; padding:2px;">
+            <img src="${escapeHtml(item.img)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23f1f5f9%22/></svg>'">
+          </div>
+          <div class="item-content">
+            <div class="item-title" style="font-size: 0.95rem;">${escapeHtml(item.name)}</div>
+            <div style="margin-top: 4px; display:flex; align-items:center; gap:6px;">
+              <span class="badge ${item.status}" style="font-size:0.7rem; padding: 2px 6px;">${escapeHtml(item.label)}</span>
+            </div>
+          </div>
+          <button class="btn-secondary" style="color: var(--danger-text); border-color: var(--danger-border); padding: 4px 8px; font-size: 0.75rem;" onclick="deleteLog(${i})">삭제</button>
+        </div>
+      `).join("");
+    }
+
+    renderLogs();
+  </script>
+</body>
+</html>
